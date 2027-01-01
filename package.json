@@ -1,0 +1,19 @@
+{
+  "name": "juno",
+  "productName": "Juno",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A hands-free assistant that works your Windows PC, using your own Claude Code.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js",
+    "test:quick": "node test/words.js && node test/rules.js && node test/listener.js && node test/voice.js",
+    "test:looks": "electron test/looks.js"
+  },
+  "dependencies": {
+    "electron": "^45.8.3",
+    "sherpa-onnx-node": "^2.0.4"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,6 @@
+#marks{position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity 160ms}
+.casing{stroke:rgba(18,18,22,.32);stroke-width:3}.line{stroke:var(--live);stroke-width:1.5}.wash{fill:var(--live);fill-opacity:.1;stroke:none}
+#cap{position:absolute;max-width:280px;padding:4px 12px;border-radius:14px;background:rgba(28,28,31,.94);color:#f5f5f7;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity 160ms}
+.on #marks,.on #cap:not(:empty){opacity:1}
+.on .pop{animation:pop var(--spring);transform-origin:center;transform-box:fill-box}
+@keyframes pop{from{transform:scale(1.5);opacity:0}}

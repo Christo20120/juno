@@ -1,0 +1,62 @@
+body{padding:12px 24px 28px;display:flex;flex-direction:column;align-items:center;gap:8px}
+body[data-spot=left]{align-items:flex-start}body[data-spot=right]{align-items:flex-end}
+.defs{display:none}
+
+/* Pill: at rest, a voice glyph and two words. Controls arrive with the pointer. */
+#dock{width:300px;flex:none;transition:width var(--spring)}
+#dock.wide{width:520px}
+#ask{display:flex;align-items:flex-end;gap:4px;padding:8px;min-height:48px}
+#mic{width:36px;margin-left:4px;padding:0;gap:2px;background:transparent}#mic:hover{background:var(--fill)}
+#mic i{width:2px;height:16px;border-radius:1px;background:var(--ink);transform:scaleY(.25);transition:background 160ms}
+#mic[aria-pressed=true] i{background:var(--live)}
+.field{position:relative;flex:1;min-width:0}
+.twin{position:absolute;visibility:hidden;pointer-events:none;height:0;padding:6px 4px;border:0;scrollbar-width:none}
+#text{display:block;width:100%;height:32px;padding:6px 4px;border:0;outline:0;resize:none;background:transparent;user-select:text;transition:height var(--spring);scrollbar-width:none}
+#text::placeholder{color:var(--ink-2);opacity:1}
+#live{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 4px;pointer-events:none;transition:opacity 120ms}
+#live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live);flex:none}
+body[data-state=asking] #live::before{background:var(--wait)}
+#state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:not([data-state=idle]) .field:not(.typing) #text::placeholder{color:transparent}
+.typing #live,body[data-state=idle] #live{opacity:0}
+#tier{align-self:center;color:var(--ink-2)}
+/* The timer gives way to the shortcut hint under the pointer, in the same spot. */
+#time{display:grid;align-self:center;justify-items:end;padding:0 8px;color:var(--ink-2)}#time>*{grid-area:1/1;transition:opacity 120ms}
+#time kbd,#dock:hover #clock{opacity:0}#dock:hover #time kbd{opacity:1}
+#fold svg{transition:transform var(--spring)}#fold[aria-expanded=true] svg{transform:rotate(180deg)}
+#hide,#tune{opacity:0;transition:opacity 120ms,background 120ms}
+#dock:hover :is(#hide,#tune),:is(#hide,#tune):focus-visible,#tune[aria-expanded=true]{opacity:1}
+body:not([data-state=idle]) :is(#hide,#tune),.typing~#hide{display:none}
+#send{width:32px;padding:0}
+
+/* Attached tray */
+#tray{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--spring)}
+#tray.open{grid-template-rows:1fr}
+#tray>div{min-height:0;overflow:hidden}
+#tray section{padding:4px 8px 8px 16px}
+.row{display:flex;align-items:center;gap:8px}.row>div{flex:1;min-width:0}
+.title{font-weight:600;overflow-wrap:anywhere}.sub{font-size:13px;line-height:18px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;user-select:text}
+#tray #log{max-height:320px;overflow:auto;padding:4px 16px 20px;user-select:text;scrollbar-width:thin;scrollbar-color:var(--fill-2) transparent}
+.turn+.turn{margin-top:20px}
+.you{font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.steps{margin-top:8px}.steps li{display:flex;gap:12px;align-items:center;padding:4px 0;font-size:13px;color:var(--ink-2)}
+.steps .now{color:var(--ink)}.steps .now svg{color:var(--live)}.steps .off span{text-decoration:line-through}
+.say{margin-top:8px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}.say code{font:13px var(--mono)}
+.end,.bad{margin-top:8px;overflow-wrap:anywhere}.end{color:var(--ink-2)}
+
+/* Settings: one surface, two quiet groups */
+#settings{width:420px;flex:none;max-height:calc(100% - 56px);overflow:auto;padding:12px 20px 16px;transform-origin:50% 0;animation:drop var(--spring);scrollbar-width:none}
+@keyframes drop{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
+.set.group{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+.name{flex:none}
+#record,#teach{height:28px;padding:0 12px;border-radius:10px;font-size:13px;color:var(--ink-2)}#record.on{outline:1.5px solid var(--live);color:var(--ink)}
+.slide{display:flex;align-items:center;gap:12px;color:var(--ink-2);font-size:13px}
+input[type=range]{appearance:none;width:136px;height:20px;margin:0;background:linear-gradient(var(--fill-2),var(--fill-2)) center/100% 4px no-repeat;border-radius:10px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 4px rgba(0,0,0,.25)}
+input[type=checkbox]{appearance:none;width:40px;height:24px;margin:0;padding:2px;border-radius:12px;background:color-mix(in srgb,var(--ink) 20%,transparent);transition:background 160ms}
+input[type=checkbox]::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform var(--spring)}
+input[type=checkbox]:checked{background:var(--solid)}input[type=checkbox]:checked::after{transform:translateX(16px);background:var(--on-solid)}
+#notes{display:block;width:100%;height:64px;margin-top:4px;padding:8px 12px;border:0;border-radius:12px;background:var(--fill);resize:none;font-size:13px;user-select:text}
+#notes::placeholder{color:var(--ink-2)}
+#fresh{width:100%;margin-top:12px}

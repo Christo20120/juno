@@ -1,0 +1,7 @@
+node_modules/
+models/
+native/DeskHelper.exe
+test/snap.png
+test/looks/
+test/voice/
+seed-settings.json

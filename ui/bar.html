@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Juno</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="bar.css"></head><body data-state="idle" data-spot="center">
+<svg class="defs"><defs>
+<symbol id="i-click" viewBox="0 0 16 16"><path d="M4 2.500l8.500 5-3.700 1L7 12.500z"/></symbol>
+<symbol id="i-type" viewBox="0 0 16 16"><path d="M3 4V3h10v1M8 3v10M6.500 13h3"/></symbol>
+<symbol id="i-keys" viewBox="0 0 16 16"><rect x="1.500" y="4" width="13" height="8" rx="2"/><path d="M4.500 7h.01M8 7h.01M11.500 7h.01M5.500 9.500h5"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 16 16"><path d="M8 2v12M5 5l3-3 3 3M5 11l3 3 3-3"/></symbol>
+<symbol id="i-open" viewBox="0 0 16 16"><path d="M6.500 3H3v10h10V9.500M9 3h4v4M13 3L7.500 8.500"/></symbol>
+<symbol id="i-point" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4"/><path d="M8 1.500V4M8 12v2.500M1.500 8H4M12 8h2.500"/></symbol>
+<symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4"/></symbol>
+<symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="2"/></symbol>
+<symbol id="i-tune" viewBox="0 0 16 16"><path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></symbol>
+<symbol id="i-fold" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="i-hide" viewBox="0 0 16 16"><path d="M4.500 4.500l7 7M11.500 4.500l-7 7"/></symbol>
+</defs></svg>
+
+<div id="dock" class="glass"><div class="blur"></div>
+  <form id="ask">
+    <button type="button" id="mic" class="btn" aria-pressed="false" aria-label="Speak" title="Speak"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+    <div class="field"><textarea id="text" rows="1" maxlength="8000" aria-label="What should Juno do?" placeholder="Ask Juno"></textarea>
+      <div id="live"><span id="state" role="status"></span></div></div>
+    <button type="button" id="hide" class="btn bare" aria-label="Hide" title="Hide"><svg><use href="#i-hide"/></svg></button>
+    <span id="tier" hidden title="Fastest speed tier">Fast</span>
+    <span id="time" class="mono" hidden><time id="clock"></time><kbd>Esc ×2</kbd></span>
+    <button type="button" id="tune" class="btn bare" aria-label="Settings" aria-expanded="false" title="Settings"><svg><use href="#i-tune"/></svg></button>
+    <button type="button" id="fold" class="btn bare" aria-label="Show activity" aria-expanded="false" hidden><svg><use href="#i-fold"/></svg></button>
+    <button id="send" class="btn solid" aria-label="Send" hidden><svg><use href="#i-send"/></svg></button>
+    <button type="button" id="stop" class="btn halt" aria-label="Stop" title="Stop (press Esc twice)" hidden><svg><use href="#i-stop"/></svg></button>
+  </form>
+  <div id="tray"><div>
+    <section id="approval" class="row" hidden><div><p class="title" id="what"></p><p class="sub" id="detail"></p></div><button id="no" class="btn" title="Ctrl+Alt+N">Cancel</button><button id="yes" class="btn solid" title="Ctrl+Alt+Y">Allow</button></section>
+    <section id="signin" class="row" hidden><div><p class="title" id="signtitle">Sign in to Claude Code</p><p class="sub" id="authnote"></p></div><button id="recheck" class="btn">Check again</button><button id="dosign" class="btn solid">Open</button></section>
+    <section id="log" aria-live="polite" tabindex="0" aria-label="Activity" hidden></section>
+  </div></div>
+</div>
+
+<div id="settings" class="glass" hidden role="dialog" aria-label="Settings"><div class="blur"></div>
+  <div class="set"><span class="name">Ask first</span><div class="seg" role="radiogroup" aria-label="When to ask first"><label><input type="radio" name="mode" value="ask"><span>Every step</span></label><label><input type="radio" name="mode" value="flow"><span>Key steps</span></label><label title="Does everything without asking, including sending and deleting"><input type="radio" name="mode" value="never"><span>Never</span></label><label title="Only points, never clicks"><input type="radio" name="mode" value="guide"><span>Guide</span></label></div></div>
+  <div class="set"><span class="name">Model</span><div class="seg" role="radiogroup" aria-label="Model"><label><input type="radio" name="model" value="haiku"><span>Haiku</span></label><label><input type="radio" name="model" value="sonnet"><span>Sonnet</span></label><label><input type="radio" name="model" value="opus"><span>Opus</span></label></div></div>
+  <div class="set"><span class="name">Speed</span><div class="seg" role="radiogroup" aria-label="Speed"><label><input type="radio" name="tier" value="default"><span>Default</span></label><label><input type="radio" name="tier" value="fastest"><span>Fastest</span></label></div></div>
+  <div class="set group"><span class="name">Cursor</span><div class="slide"><span>Slow</span><input type="range" id="cursor" min="1" max="5" step="1" aria-label="Cursor speed"><span>Fast</span></div></div>
+  <div class="set"><span class="name">Shortcut</span><button id="record" class="btn" title="Click, then press new keys"></button></div>
+  <label class="set"><span class="name">Hands-free</span><input type="checkbox" id="handsfree" role="switch"></label>
+  <div class="set"><span class="name">Your voice</span><button id="teach" class="btn" title="Say “Hey Juno” three times so it learns how you sound">Teach</button></div>
+  <label class="set" title="Off: Juno only uses your Claude plan. On: it may use an API key you have set up, which costs extra."><span class="name">Allow API billing</span><input type="checkbox" id="api" role="switch"></label>
+  <label class="set"><span class="name">Read replies aloud</span><input type="checkbox" id="speak" role="switch"></label>
+  <textarea id="notes" maxlength="2000" aria-label="Custom instructions" placeholder="Custom instructions"></textarea>
+  <button id="fresh" class="btn">New conversation</button>
+</div>
+<script src="voice.js"></script><script src="bar.js"></script></body></html>
