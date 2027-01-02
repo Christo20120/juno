@@ -44,6 +44,7 @@ Closing the pill keeps Juno running. To quit, right-click its icon by the clock 
 | "Juno, use the other file" | Corrects it while it works |
 | "Yes" / "No" | Answers an ordinary question about a step |
 | "Allow it" | Needed for steps that are risky or hard to undo. "Yes" is not enough |
+| "Never mind, Juno" | Hides it at any time, and stops what it is doing or saying. It keeps listening for "Hey Juno" |
 | "Hey Juno, stop listening" | Turns hands-free off. Turn it on again in settings or the tray menu |
 
 - While hands-free is on, the microphone stays on, including when the pill is hidden. Speech is turned into words on this PC. Audio is never saved or sent, and talk that does not start with the wake phrase is dropped. Requests go to Claude as text.

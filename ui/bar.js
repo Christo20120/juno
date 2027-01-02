@@ -115,7 +115,7 @@ const handlers = {
     if (current) { current.className = 'off'; current = null }
     if (r.stopped) add(el('p', 'end', 'Stopped. Nothing more will happen.'))
     else if (r.error) add(el('p', 'bad', r.error))
-    if (r.spoken || $('speak').checked) speak(r.stopped ? 'Stopped.' : r.error || last)
+    if (!r.quiet && (r.spoken || $('speak').checked)) speak(r.stopped ? 'Stopped.' : r.error || last)
     open = true; paint()
   }
 }

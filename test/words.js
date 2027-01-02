@@ -1,7 +1,7 @@
 // The wake phrase as it might be misheard, and the teaching steps. Text only.
 const { Listener } = require('../src/listener')
 let did = [], failed = 0, shown = '', own = []
-const l = new Listener({ busy: () => false, pending: () => null, send: (t) => did.push('send ' + t), stop() {}, pause() {}, answer() {}, mute() {}, say() {}, hush() {}, learn: (g) => { own = g; l.learned(g) }, show: (v) => { shown = v.text } })
+const l = new Listener({ bye: () => did.push('bye'), busy: () => false, pending: () => null, send: (t) => did.push('send ' + t), stop() {}, pause() {}, answer() {}, mute() {}, say() {}, hush() {}, learn: (g) => { own = g; l.learned(g) }, show: (v) => { shown = v.text } })
 const check = (n, ok, x = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', n, ok ? '' : x) }
 const hear = (t) => { l.sleep(); l.tail = 0; did = []; l.hear(t, false); l.hear(t, true); return did.join() || (l.awake ? 'awake' : '') }
 for (const t of ['Hey Juno.', 'Hey, you know.', 'Hey June, oh', 'Hey Junior.', 'Hey Gino', 'Juno?', 'Hi Juno', 'Eh Juno', 'Hello Juno.']) check('wakes: ' + t, hear(t) === 'awake', hear(t))
@@ -23,8 +23,8 @@ check('leaves the rest to Claude', !match('Open Notepad and write a list', list)
 
 // Starting early and cutting in. This one keeps track of whether Juno is busy or asking.
 let busy = false, ask = null, speech = ''
-const m = new Listener({ busy: () => busy, pending: () => ask, spoken: () => true, speech: () => speech, send: (t, how) => { did.push(how + ': ' + t); busy = true }, stop: () => did.push('stop'), pause() {}, answer: (a) => did.push('answer ' + a), mute() {}, say: () => did.push('say'), hush: () => did.push('hush'), learn() {}, show() {} })
-const begin = (o = {}) => { m.sleep(); m.tail = 0; m.sent = null; m.cutting = false; m.holding = null; did = []; busy = !!o.busy; ask = o.ask || null; speech = o.speech || ''; m.speaking = !!speech }
+const m = new Listener({ bye: () => did.push('bye'), busy: () => busy, pending: () => ask, spoken: () => true, speech: () => speech, send: (t, how) => { did.push(how + ': ' + t); busy = true }, stop: () => did.push('stop'), pause() {}, answer: (a) => did.push('answer ' + a), mute() {}, say: () => did.push('say'), hush: () => did.push('hush'), learn() {}, show() {} })
+const begin = (o = {}) => { m.sleep(); m.minded = 0; m.tail = 0; m.sent = null; m.cutting = false; m.holding = null; did = []; busy = !!o.busy; ask = o.ask || null; speech = o.speech || ''; m.speaking = !!speech }
 const talk = (line) => { const w = line.split(' '); for (let i = 1; i <= w.length; i++) m.hear(w.slice(0, i).join(' '), false); const early = did.join(); m.hear(line, true); return early }
 begin(); let early = talk('Hey Juno, open Notepad and write a shopping list')
 check('starts the first part while you talk', early === 'new: open Notepad', early); check('then adds the rest', did.join('|') === 'new: open Notepad|more: and write a shopping list', did.join('|'))
@@ -41,5 +41,14 @@ const FIRMASK = { firm: true }
 begin({ speech: 'Send the email. Say allow it, or no.', ask: FIRMASK, busy: true }); talk('allow it'); check('its own question never approves', !did.length, did.join())
 begin({ speech: 'Something else entirely', ask: FIRMASK, busy: true }); talk('yes allow it'); check('no approval while it talks', !did.some((x) => /answer|:/.test(x)), did.join())
 begin({ ask: FIRMASK, busy: true }); m.hear('allow it', true); check('approval after it has asked', did.join() === 'answer yes', did.join())
+for (const t of ['Never mind, Juno.', 'Nevermind Juno', 'Never mind, you know.', 'Never mind, June, oh', 'Hey Juno, never mind.', 'Hey Juno, never mind, Juno.']) { begin(); m.hear(t, true); check('hides: ' + t, did.join() === 'bye', did.join()) }
+for (const t of ['Never mind.', 'Never mind, you know what I mean.', 'Never mind the gap', 'I told Juno never mind that']) { begin(); m.hear(t, true); check('stays: ' + t, !did.length, did.join()) }
+begin(); m.hear('Never mind.', true); m.hear('Juno', false); m.hear('Juno.', true); check('hides when a pause splits it', did.join() === 'bye', did.join())
+begin(); m.hear('Never mind.', true); m.hear('Hey Juno.', true); check('"Hey Juno" still calls it', !did.length && m.awake, did.join())
+begin(); m.hear('Hey Juno', true); did = []; m.hear('Never mind', true); check('after the name, "never mind" is enough', did.join() === 'bye', did.join())
+begin({ busy: true, ask: FIRMASK }); m.hear('Never mind, Juno.', true); check('hides during a question, and approves nothing', did.join() === 'bye', did.join())
+begin({ speech: SAYING }); m.hear('Never mind, Juno.', true); check('hides while it talks', did.join() === 'hush,bye', did.join())
+begin({ busy: true }); m.hear('Hey Juno, never mind', false); m.hear('Hey Juno, never mind the title', false); m.hear('Hey Juno, never mind the title', true); check('"never mind the title" is a correction', did.join() === 'fix: never mind the title', did.join())
+m.learned(['hey duno']); begin(); m.hear('Never mind, Duno.', true); check('a taught name works too', did.join() === 'bye', did.join()); m.learned([])
 m.sleep(); m.sent = null
 console.log(failed ? failed + ' failed' : 'All passed'); process.exit(failed ? 1 : 0)

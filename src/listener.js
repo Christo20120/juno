@@ -1,5 +1,5 @@
 // Decides what spoken words mean: a wake phrase, a request, an answer, or just people talking.
-// host: { busy(), pending(), spoken(), speech(), send(text, how), stop(), pause(), answer(a), mute(), say(text), hush(), show({awake, text}) }
+// host: { bye(), busy(), pending(), spoken(), speech(), send(text, how), stop(), pause(), answer(a), mute(), say(text), hush(), show({awake, text}) }
 const NAME = '(?:juno+|juneau|junot|junho|juna)(?![\\w\'’])[\\s,.!?:;-]*'
 const HEY = '(?:hey|hi|hay|eh|yo|hello|ok|okay)[\\s,.!?]+'
 const START = new RegExp(`^[\\s,.!?]*(?:${HEY})?${NAME}`, 'i')
@@ -15,6 +15,10 @@ const PAUSE = set('pause|wait|hold on|pause it')
 const RESUME = set('resume|continue|carry on|go on|keep going|go ahead|yes|yes resume')
 const NEVER = set('never mind|nevermind|nothing|forget it|cancel|stop|no')
 const MUTE = set('stop listening|go to sleep|mute|mute yourself|turn off hands free|hands free off')
+// "Never mind, Juno", and how the name may be misheard at the end of it.
+const BYE = /^(?:(?:hey |hi |ok |okay |oh |no )?(?:juno )?)(?:never ?mind|nevermind)(?: (?:hey |then )?(?:juno+|juneau|junot|junho|juna|junior|june|june oh?|jun oh?|gino|geno|jeno|jino|genau|you know|you now|do you know))$/
+const NAMED = /^(?:juno+|juneau|junot|junho|juna|junior|june|june oh?|gino|geno|jeno|jino)$/
+const DISMISS = set('never mind|nevermind')
 const JOIN = set('and|then|also|next')
 // Words a request starts with. Both halves need one, so "cats and dogs" stays whole.
 const VERB = set('open|go|search|look|find|click|press|tap|write|type|play|pause|close|show|make|create|turn|scroll|check|start|launch|switch|pull|bring|take|copy|paste|move|delete|send|save|read|tell|set|add|put|change|download|upload|rename|reply|email|message|call|buy|order|book|select|choose|pick|sort|minimize|maximize|mute|watch|print|share|post|remove|clear|refresh|log|sign|visit|get|give|draw|start|stop|run|use|summarize|explain|remind|schedule')
@@ -50,7 +54,7 @@ class Listener {
     if (got.length) this.timer = setTimeout(() => { if (!this.awake) this.host.show({ awake: false, text: '' }) }, 4000)
   }
 
-  constructor(host) { this.host = host; this.awake = false; this.speaking = false; this.tail = 0; this.sent = null; this.holding = null }
+  constructor(host) { this.host = host; this.awake = false; this.speaking = false; this.minded = this.tail = 0; this.sent = null; this.holding = null }
 
   wake(ms = 8000) {
     clearTimeout(this.timer)
@@ -77,6 +81,14 @@ class Listener {
       return this.lesson.left ? this.#lesson() : this.#taught()
     }
     const w = (this.own && this.own.exec(raw)) || START.exec(raw) || ANYWHERE.exec(raw) || (final && ALONE.test(clean(raw)) ? [raw] : null), rest = (w ? raw.slice(w[0].length) : raw).trim(), said = clean(rest)
+    // Hides Juno at any moment. The name, or having just been called, is what makes it meant for Juno.
+    // A pause can split it into "never mind" and then "Juno".
+    const split = Date.now() < this.minded && NAMED.test(clean(raw))
+    if (split || BYE.test(clean(raw)) || (this.own && /^never ?mind /.test(clean(raw)) && this.#mine(clean(raw).replace(/^never ?mind /, ''))) || (DISMISS.has(said) && (w || this.awake))) {
+      if (!final) { this.early = setTimeout(() => this.#bye(), 350); return } // More words may follow.
+      return this.#bye()
+    }
+    if (final) this.minded = DISMISS.has(clean(raw)) ? Date.now() + 2500 : 0
     const busy = this.host.busy(), count = said ? said.split(' ').length : 0
 
     // While Juno talks, anything that is not its own words coming back is the person cutting in.
@@ -133,6 +145,14 @@ class Listener {
     if (!said || FILLER.has(said)) return more ? undefined : this.wake()
     this.sleep()
     if (!NEVER.has(said)) this.#send(rest, more ? 'more' : 'new')
+  }
+
+  #mine(name) { const m = this.own.exec(name) || this.own.exec('hey ' + name); return !!m && m[0].length >= name.length }
+  #bye() {
+    clearTimeout(this.early)
+    if (this.speaking) { this.speaking = false; this.barged = true; this.host.hush() }
+    this.minded = this.tail = 0; this.sent = null; this.cutting = false; this.#hold(null)
+    this.sleep(); this.host.bye()
   }
 
   // how: 'new' request, 'more' of the same one, or a 'fix' that replaces what it is doing.

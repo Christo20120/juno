@@ -164,7 +164,7 @@ const listener = new Listener({
   send: (t, how) => send(t, true, how),
   spoken: () => spoken,
   speech: () => speech,
-  stop, answer,
+  stop, answer, bye,
   pause: () => { desk.pause(); ui('status', 'Pausing…') },
   mute: () => { saveSettings({ handsfree: false }); ui('handsfree', false); ui('speak', 'Hands-free is off.') },
   say: (t) => ui('speak', t),
@@ -258,7 +258,16 @@ function stop() {
   ui('status', 'Stopping')
 }
 
-let signedIn = false, stopAsked = false, sending = false
+// "Never mind, Juno": stops, goes quiet and hides. It keeps listening for "Hey Juno".
+function bye() {
+  leaving = brain.busy || sending
+  stop()
+  spoken = followUp = false
+  ui('hush')
+  bar.hide()
+}
+
+let leaving = false, signedIn = false, stopAsked = false, sending = false
 async function checkAuth() { const a = await authStatus(settings.api); signedIn = a.ok; ui('auth', a); return a }
 const options = () => ({ model: settings.model, effort: settings.tier === 'fastest' ? 'low' : 'medium', notes: settings.notes, api: settings.api })
 
@@ -274,11 +283,11 @@ async function send(text, byVoice = false, how = 'fix') {
     if (!auth.ok) { if (byVoice) ui('speak', auth.missing ? 'Please install Claude Code first.' : 'Please sign in to Claude Code first.'); return }
     spoken = byVoice; lastSay = ''; followUp = false
     desk.newTask()
-    stopAsked = false; sending = true
+    leaving = stopAsked = false; sending = true
     setBusy(true)
     view = await desk.view().catch(() => []) // Saves Claude a whole turn. Left out if a password window is in front.
     sending = false
-    if (stopAsked) { stopAsked = false; setBusy(false); return ui('done', { stopped: true, spoken }) }
+    if (stopAsked) { stopAsked = false; setBusy(false); return ui('done', { stopped: true, spoken, quiet: leaving }) }
   }
   else desk.added(text, how === 'fix')
   ui('you', text)
@@ -320,7 +329,7 @@ app.whenReady().then(async () => {
   brain = new Brain({ mcp, dir: path.join(app.getPath('userData'), 'session') })
   brain.on('say', (t) => { lastSay = t; ui('say', t) })
   brain.on('status', (t) => ui('status', t))
-  brain.on('done', (r) => { answer('no'); setBusy(false); followUp = spoken && !r.stopped && !r.error && /\?\s*$/.test(lastSay); ui('done', { ...r, spoken }) })
+  brain.on('done', (r) => { answer('no'); setBusy(false); followUp = spoken && !r.stopped && !r.error && /\?\s*$/.test(lastSay); ui('done', { ...r, spoken, quiet: leaving }); leaving = false })
 
   ipcMain.handle('ready', async () => { micOn(); openMouth(); const auth = await authStatus(settings.api); signedIn = auth.ok; if (signedIn && !brain.child) brain.warm(options()); return { settings, auth } })
   ipcMain.handle('auth', () => checkAuth())

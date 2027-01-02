@@ -6,7 +6,12 @@ const CASES = [
   ['idle', 'Hey Juno, open Notepad and start a shopping list.', /^send open notepad,send (and )?start a shopping list$/],
   ['idle', 'Hey Juno.', /^awake$/],
   ['idle', 'Juno, show me where to change the brightness.', /^send show me where to change the brightness$/],
-  ['idle', 'Hey Juno, never mind.', /^$/],
+  ['idle', 'Hey Juno, never mind.', /^bye$/],
+  ['idle', 'Never mind, Juno.', /^bye$/],
+  ['awake', 'Never mind.', /^bye$/],
+  ['idle', 'Never mind, we can do it tomorrow.', /^$/],
+  ['busy', 'Never mind, Juno.', /^bye$/],
+  ['firm', 'Never mind, Juno.', /^bye$/],
   ['idle', 'Hey Juno, stop listening.', /^mute$/],
   ['idle', 'We went out on the deck and handed him the keys.', /^$/],
   ['idle', 'Hey, you know, we should open the windows.', /^$/],
@@ -25,22 +30,24 @@ const CASES = [
   ['firm', 'Allow it.', /^answer yes$/],
   ['paused', 'Resume.', /^answer yes$/],
   ['speaking', 'Hey Juno, use the other file.', /^hush,send use the other file$/],
+  ['speaking', 'Never mind, Juno.', /^hush,bye$/],
   ['speaking', 'Allow it.', /^$/],
   ['speaking', 'Stop.', /^hush,stop$/]
 ]
-const dir = path.join(__dirname, 'voice')
+const only = process.argv[2] // David or Zira, so both can run at once.
+const dir = path.join(__dirname, 'voice', only || '')
 fs.mkdirSync(dir, { recursive: true })
 fs.writeFileSync(path.join(dir, 'cases.txt'), CASES.map((c) => c[1]).join('\r\n'))
 execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'say.ps1'), '-List', path.join(dir, 'cases.txt'), '-Out', dir], { windowsHide: true })
 let did, state, failed = 0
 const on = (n) => (v) => did.push(typeof v === 'string' && n !== 'say' ? `${n} ${v}` : n)
-const l = new Listener({ busy: () => !['idle', 'awake'].includes(state), pending: () => ({ ask: {}, firm: { firm: true }, paused: { paused: 'moved' } })[state] || null, send: on('send'), stop: on('stop'), pause: on('pause'), answer: on('answer'), mute: on('mute'), say: on('say'), hush: on('hush'), show() {} })
+const l = new Listener({ bye: on('bye'), busy: () => !['idle', 'awake'].includes(state), pending: () => ({ ask: {}, firm: { firm: true }, paused: { paused: 'moved' } })[state] || null, send: on('send'), stop: on('stop'), pause: on('pause'), answer: on('answer'), mute: on('mute'), say: on('say'), hush: on('hush'), show() {} })
 const ears = recognizer((t, f) => { heard = t; l.hear(t, f) })
 let heard = ''
-for (const v of ['David', 'Zira']) CASES.forEach(([where, line, want], i) => {
+for (const v of only ? [only] : ['David', 'Zira']) CASES.forEach(([where, line, want], i) => {
   const w = readWave(path.join(dir, `${v}-${String(i).padStart(2, '0')}.wav`), false), all = new Float32Array(w.samples.length + 48000)
   all.set(w.samples, 4000); did = []; heard = ''; let wokeAt = 0; state = where
-  l.tail = 0; l.speaking = where === 'speaking'; l.sleep(); if (where === 'awake') l.wake()
+  l.minded = l.tail = 0; l.speaking = where === 'speaking'; l.sleep(); if (where === 'awake') l.wake()
   for (let k = 0; k < all.length; k += 640) { ears.feed(all.slice(k, k + 640)); if (l.awake && !wokeAt) wokeAt = (k + 640) / 16 }
   ears.reset()
   if (l.awake) did.push('awake')
